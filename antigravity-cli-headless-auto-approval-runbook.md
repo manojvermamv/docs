@@ -7,7 +7,7 @@ This guide configures unattended approvals for commands, tools and file changes 
 > [!IMPORTANT]
 > These settings allow broad command, file and MCP access without approval prompts and disable the terminal sandbox. Apply them only when you intentionally want unattended execution. Linux permissions still apply; this does not grant root access.
 
-[Plan](#plan) · [Install and sign in](#install) · [Tool grants](#grants) · [Workspace settings](#workspace) · [Verify](#verify) · [Troubleshooting](#fix)
+[Plan](#plan) · [Install and sign in](#install) · [Tool grants](#grants) · [Workspace settings](#workspace) · [Verify](#verify) · [Zapier MCP](#zapier) · [Troubleshooting](#fix)
 
 ---
 
@@ -224,6 +224,31 @@ agy --print "Run the command printf AGY_HEADLESS_OK in the terminal and report i
 Open [Antigravity Remote Control](https://antigravity.google.com/r/), sign in with the **same Google account**, select the machine, and confirm a session opens. Verify unattended writes and MCP tools separately with harmless tasks in a disposable workspace if you need them; a command test does not prove every grant or review setting works.
 
 **Verified on Ubuntu, 16 November 2026:** CLI 1.5.9 installed with checksum verification; signed in; `ubuntu-cp` daemon active and enabled; lingering enabled; headless command test passed; no startup/parser errors observed. Browser interaction, unattended writes, MCP calls and a reboot test were not verified in that check.
+
+---
+
+<a id="zapier"></a>
+## 🔌 6. Connect Zapier MCP
+
+**▶ Run in: the server terminal** as the same Linux user who runs Remote Control. If `agy` asks you to sign in to Google, follow [Step 2](#install) first.
+
+1. **Check the plugin.** Run `agy plugin list` and look for `zapier (enabled, …)`. If Zapier is missing, install it. If it is disabled, run `agy plugin enable zapier`.
+
+   ```bash
+   agy plugin install zapier@antigravity-plugins-partners
+   ```
+
+2. **Open the Zapier sign-in screen.** Run `agy`, then type `/mcp`. Under **Plugins**, select `zapier_zapier`, press **Enter**, and choose **Authenticate** when it shows `[Auth Needed]`. If you also see a manually added `zapier` entry, choose `zapier_zapier`.
+
+   ```text
+   /mcp → Plugins → zapier_zapier → Authenticate
+   ```
+
+3. **Approve in your browser.** Open the Zapier link shown by `agy`, sign in, and approve the connection. If the browser gives you a code, paste it into the same terminal prompt. If an agent opens the prompt for you, the account owner completes this step and tells the agent when it is done. Keep the code and any tokens out of chat and logs.
+
+4. **Check the connection.** In `/mcp`, look for `zapier_zapier` marked `[Authed]` with tools listed. In Remote Control, open a fresh chat on your host and run `/zapier-status`. If the server is connected and shows zero app actions, run `/zapier-quickstart` to add the actions you need.
+
+References: [Antigravity plugins](https://antigravity.google/docs/cli/plugins/) · [Antigravity MCP sign-in](https://antigravity.google/docs/mcp) · [Zapier MCP](https://docs.zapier.com/mcp/home)
 
 ---
 
