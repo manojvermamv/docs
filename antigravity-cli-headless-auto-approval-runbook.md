@@ -230,25 +230,38 @@ Open [Antigravity Remote Control](https://antigravity.google.com/r/), sign in wi
 <a id="zapier"></a>
 ## 🔌 6. Connect Zapier MCP
 
-**▶ Run in: the server terminal** as the same Linux user who runs Remote Control. If `agy` asks you to sign in to Google, follow [Step 2](#install) first.
+**▶ Run in: the server terminal** as the Linux user who runs Remote Control (`ubuntu` on `ubuntu-cp`).
 
-1. **Check the plugin.** Run `agy plugin list` and look for `zapier (enabled, …)`. If Zapier is missing, install it. If it is disabled, run `agy plugin enable zapier`.
+1. **Sign in to Antigravity.** Run `agy`. If it asks you to sign in, choose **Google OAuth**, open the link in your browser, and enter any code in the terminal, as in [Step 2](#install). Use the same Google account you use for Remote Control.
+
+   If you need to switch accounts or start over, run `/logout` inside `agy` and sign in again. Once you are signed in, restart the existing Remote Control service and check its status:
+
+   ```bash
+   systemctl --user restart antigravity-cli-daemon.service
+   agy remote-control status
+   ```
+
+2. **Check the Zapier plugin.** Run `agy plugin list` and look for `zapier (enabled, …)`. If it is disabled, run `agy plugin enable zapier`. If it is missing, install it:
 
    ```bash
    agy plugin install zapier@antigravity-plugins-partners
    ```
 
-2. **Open the Zapier sign-in screen.** Run `agy`, then type `/mcp`. Under **Plugins**, select `zapier_zapier`, press **Enter**, and choose **Authenticate** when it shows `[Auth Needed]`. If you also see a manually added `zapier` entry, choose `zapier_zapier`.
+3. **Sign in to Zapier.** Start `agy` and type `/mcp`. Under **Plugins**, select `zapier_zapier`, press **Enter**, and choose **Authenticate** when you see `[Auth Needed]`. If a manually added `zapier` entry is also present, use the plugin entry.
 
    ```text
-   /mcp → Plugins → zapier_zapier → Authenticate
+   /mcp → Plugins → zapier_zapier → Authenticate → Zapier browser sign-in
    ```
 
-3. **Approve in your browser.** Open the Zapier link shown by `agy`, sign in, and approve the connection. If the browser gives you a code, paste it into the same terminal prompt. If an agent opens the prompt for you, the account owner completes this step and tells the agent when it is done. Keep the code and any tokens out of chat and logs.
+   Open the link shown by `agy`, sign in to Zapier, and approve the connection. Paste any returned code into the same terminal prompt. **You should see:** `zapier_zapier` marked `[Authed]` with tools listed.
 
-4. **Check the connection.** In `/mcp`, look for `zapier_zapier` marked `[Authed]` with tools listed. In Remote Control, open a fresh chat on your host and run `/zapier-status`. If the server is connected and shows zero app actions, run `/zapier-quickstart` to add the actions you need.
+   **Agent handoff:** The agent can open either sign-in prompt in a named `tmux` session on the server. The account owner can attach over SSH with `tmux attach -t <session-name>`, complete browser approval, and tell the agent when it is done. Keep codes and tokens out of chat and logs.
 
-References: [Antigravity plugins](https://antigravity.google/docs/cli/plugins/) · [Antigravity MCP sign-in](https://antigravity.google/docs/mcp) · [Zapier MCP](https://docs.zapier.com/mcp/home)
+4. **Connect your first app and check it.** Open a fresh Remote Control chat on your host and run `/zapier-status`. If no app actions are listed, run `/zapier-quickstart` and tell it which app you want to connect. Open the app sign-in link it gives you, approve the account in Zapier, and enable only the actions you need. If you prefer to set it up in the browser, open your server at [Zapier MCP](https://mcp.zapier.com/) and add the app and action there.
+
+   Run `/zapier-status` again and confirm the app and its enabled actions appear. If you enabled a read action, try it first to verify the connection.
+
+References: [Antigravity plugins](https://antigravity.google/docs/cli/plugins/) · [Antigravity MCP sign-in](https://antigravity.google/docs/mcp) · [Zapier MCP quickstart](https://docs.zapier.com/mcp/quickstart)
 
 ---
 
