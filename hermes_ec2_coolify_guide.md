@@ -516,6 +516,8 @@ The UUID identifies the application, not its changing container name. The `cooli
 
 The repair verified imports, authenticated APIs, public HTTPS, and task create/delete. It did **not** invoke an LLM or execute a scheduled task; steps 4–5 are separate acceptance tests.
 
+For an existing deployment or a proposed upgrade, see the [isolated preflight appendix](#appendix-october-2026-repair-and-isolated-preflight) for a repeatable WebUI endpoint check.
+
 ---
 
 ## 🤖 10. Optional AI-Agent Automation (Coolify API & PHP)
@@ -815,6 +817,8 @@ Only upgrade when you intend to replace the tested baseline. Read release notes,
 
 Repeat Section 9 after both runtimes are on the validated pair. Keep the previous image and matching state backup; reverting an image does not undo shared-data migrations. Avoid unpinned `latest` and `hermes pm update` as application-upgrade shortcuts.
 
+Use the [isolated preflight appendix](#appendix-october-2026-repair-and-isolated-preflight) to rehearse the WebUI checks before rolling out the new image.
+
 ### Final Checklist
 
 - [ ] SSH works with `ssh ubuntu-cp`; Hermes is installed as `ubuntu`, not root.
@@ -826,4 +830,64 @@ Repeat Section 9 after both runtimes are on the validated pair. Keep the previou
 - [ ] HTTPS login, authenticated APIs, Skills, and task create/delete pass.
 - [ ] Real chat and scheduled execution are tested separately when required.
 - [ ] Coolify administration is restricted; backups and recovery steps are available.
+
+---
+
+## Appendix: October 2026 Repair and Isolated Preflight
+
+### What Happened on `ubuntu-cp`
+
+On 2 October 2026, the original WebUI image started on Python 3.12 and passed `pip check`, but the Agent's dependency markers had skipped packages required by Tasks, Skills, and Settings. Rebuilding the dependency marker alone reproduced the failure. The Section 8 Dockerfile fixed it by pairing Python 3.14.7 and the Agent's locked dependencies with the pinned WebUI image, while retaining the upstream entrypoint and SQLite library.
+
+The replacement passed import and cron-parsing checks, authenticated WebUI and Gateway API checks, and a temporary Tasks create/delete test. The checks were repeated through the public HTTPS route after deployment; `hermes cron list` confirmed the test job was gone. No paid chat or scheduled job execution was triggered.
+
+> [!NOTE]
+> At the time of the repair, the Gateway listened on all interfaces and external reachability was unverified. Follow Sections 3 and 6 for the recommended private-address binding and security-group rules. For recovery, use the matching backup and workflow in Sections 10 and 12.
+
+### Rehearse Before Rolling Out
+
+1. Build the candidate image from Section 8 and record its custom image ID. Run a separate WebUI container from that image without public routing or a published port.
+2. Give the test container a fresh Hermes home or a private, disposable copy of the state it needs. Do not bind the production home. If you copy credential-bearing files, restrict the copy to the test operator and keep it off the repository. Supply required environment values at runtime.
+3. Keep the test home disconnected from the production scheduler. Run Section 9's image and import checks against the test container. Then run the endpoint check below using its container ID. If you need to test task creation, use Section 9's manual create/delete check against the isolated instance.
+4. Remove the test container and disposable state after verification, including any temporary environment file. After deploying the approved image, repeat Section 9 through the production HTTPS route.
+
+### Optional: Repeatable WebUI Endpoint Check
+
+Run on EC2. Replace `<PREFLIGHT_CONTAINER_ID>` with the test container's ID. The check uses the container's configured WebUI password, prints endpoint statuses only, and does not create tasks. Use Section 9 for the separate authenticated Gateway check.
+
+```bash
+sudo docker exec -i '<PREFLIGHT_CONTAINER_ID>' /app/venv/bin/python - <<'PY'
+import http.cookiejar
+import json
+import os
+import urllib.request
+
+base = "http://127.0.0.1:8787"
+opener = urllib.request.build_opener(
+    urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())
+)
+
+
+def check(path, payload=None):
+    request = urllib.request.Request(base + path)
+    if payload is not None:
+        request.data = json.dumps(payload).encode("utf-8")
+        request.add_header("Content-Type", "application/json")
+    with opener.open(request, timeout=20) as response:
+        if response.status != 200 or response.geturl() != base + path:
+            raise SystemExit(f"{path}: unexpected status or redirect")
+        result = json.load(response)
+        if isinstance(result, dict) and result.get("error"):
+            raise SystemExit(f"{path}: API returned an error")
+        print(f"{path}: HTTP {response.status}")
+
+
+check("/api/auth/login", {"password": os.environ["HERMES_WEBUI_PASSWORD"]})
+for endpoint in (
+    "/health", "/api/health/agent", "/api/crons", "/api/skills",
+    "/api/settings", "/api/models", "/api/dashboard/status",
+):
+    check(endpoint)
+PY
+```
 
